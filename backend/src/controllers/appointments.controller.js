@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
 import pool from '../config/db.js'
 import { notifyAdminNewAppointment } from '../services/telegram.service.js'
-import { notifyAdminNewAppointment } from '../services/telegram.service.js'
+
 
 const VALID_STATUSES = ['pending', 'confirmed', 'cancelled', 'completed']
 
