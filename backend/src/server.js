@@ -7,6 +7,10 @@ import authRoutes from './routes/auth.routes.js'
 import clinicsRoutes from './routes/clinics.routes.js'
 import doctorsRoutes from './routes/doctors.routes.js'
 import healthRoutes from './routes/health.routes.js'
+import {
+  handleTelegramWebhook,
+  setupTelegramWebhook,
+} from './services/telegram.service.js'
 
 const app = express()
 const PORT = Number(process.env.PORT) || 5000
@@ -48,6 +52,7 @@ app.use('/api/admin', adminRoutes)
 app.use('/api/clinics', clinicsRoutes)
 app.use('/api/doctors', doctorsRoutes)
 app.use('/api/appointments', appointmentsRoutes)
+app.post('/api/telegram/webhook', handleTelegramWebhook)
 
 app.use((req, res) => {
   res.status(404).json({
@@ -66,4 +71,5 @@ app.use((err, req, res, _next) => {
 
 app.listen(PORT, () => {
   console.log(`MedBron backend listening on http://localhost:${PORT}`)
+  setupTelegramWebhook()
 })

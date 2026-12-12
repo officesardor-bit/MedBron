@@ -1,5 +1,7 @@
 import crypto from 'node:crypto'
 import pool from '../config/db.js'
+import { notifyAdminNewAppointment } from '../services/telegram.service.js'
+import { notifyAdminNewAppointment } from '../services/telegram.service.js'
 
 const VALID_STATUSES = ['pending', 'confirmed', 'cancelled', 'completed']
 
@@ -19,9 +21,7 @@ function normalizeTime(timeStr) {
   const match = trimmed.match(/^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/)
   if (!match) return null
   return `${match[1]}:${match[2]}`
-}
-
-function generateQrToken() {
+} function generateQrToken() {
   return `MEDBRON-${crypto.randomBytes(4).toString('hex').toUpperCase()}`
 }
 
@@ -156,6 +156,8 @@ export async function createAppointment(req, res, next) {
       ]
     )
 
+    const createdAppointment = insertResult.rows[0]
+
     const queueResult = await pool.query(
       `SELECT COUNT(*)::int AS queue_ahead
        FROM appointments
@@ -166,10 +168,29 @@ export async function createAppointment(req, res, next) {
       [parsedDoctorId, cleanDate, cleanTime]
     )
 
+    notifyAdminNewAppointment({
+      patientName: createdAppointment.patient_name,
+      phone: createdAppointment.patient_phone,
+      clinicName: doctor.clinic_name,
+      doctorName: doctor.doctor_name,
+      date: createdAppointment.appointment_date,
+      time: createdAppointment.appointment_time,
+      notes: [
+        createdAppointment.notes,
+        createdAppointment.qr_code_token
+          ? `QR: ${createdAppointment.qr_code_token}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(' | '),
+    }).catch((err) => {
+      console.error('Telegram xabarnoma xatosi:', err.message)
+    })
+
     return res.status(201).json({
       status: 'ok',
       data: {
-        ...insertResult.rows[0],
+        ...createdAppointment,
         queue_ahead: queueResult.rows[0]?.queue_ahead ?? 0,
         doctor_name: doctor.doctor_name,
         specialty: doctor.specialty,
