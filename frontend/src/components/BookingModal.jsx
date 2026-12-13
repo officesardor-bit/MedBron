@@ -61,7 +61,16 @@ export default function BookingModal({
   const [slotsLoading, setSlotsLoading] = useState(false)
   const [slotsError, setSlotsError] = useState('')
   const [selectedSlot, setSelectedSlot] = useState('')
-  const [patientName, setPatientName] = useState(currentUser?.name || '')
+  const tgUser = getTelegramUser()
+  const telegramId = tgUser?.id ? String(tgUser.id) : ''
+  const telegramName = [tgUser?.first_name, tgUser?.last_name]
+    .filter(Boolean)
+    .join(' ')
+    .trim()
+
+  const [patientName, setPatientName] = useState(
+    currentUser?.name || telegramName || ''
+  )
   const [patientPhone, setPatientPhone] = useState(
     currentUser?.phone || savedPhone || '+998 '
   )
@@ -173,6 +182,7 @@ export default function BookingModal({
       const response = await createAppointment({
         patient_name: patientName.trim(),
         patient_phone: patientPhone.trim(),
+        patient_telegram_id: telegramId || undefined,
         doctor_id: selectedDoctor.id,
         appointment_date: date,
         appointment_time: selectedSlot,
