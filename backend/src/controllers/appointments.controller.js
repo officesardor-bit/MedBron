@@ -95,7 +95,8 @@ export async function createAppointment(req, res, next) {
         c.name AS clinic_name,
         c.address AS clinic_address,
         c.city AS clinic_city,
-        c.phone AS clinic_phone
+        c.phone AS clinic_phone,
+     c.telegram_chat_id AS clinic_telegram_chat_id
       FROM doctors d
       INNER JOIN clinics c ON c.id = d.clinic_id
       WHERE d.id = $1`,
@@ -173,6 +174,7 @@ export async function createAppointment(req, res, next) {
       patientName: createdAppointment.patient_name,
       phone: createdAppointment.patient_phone,
       clinicName: doctor.clinic_name,
+      clinicChatId: doctor.clinic_telegram_chat_id,
       doctorName: doctor.doctor_name,
       date: createdAppointment.appointment_date,
       time: createdAppointment.appointment_time,

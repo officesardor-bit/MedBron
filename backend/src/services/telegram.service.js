@@ -116,30 +116,21 @@ function buildAdminKeyboard(appointmentId, stage = 'new') {
     return { inline_keyboard: [] }
 }
 
-export async function sendTelegramMessage(chatId, text, replyMarkup = null) {
-    if (!chatId) return
-
-    const payload = {
-        chat_id: chatId,
-        text,
-        parse_mode: 'HTML',
-    }
-
-    if (replyMarkup) {
-        payload.reply_markup = replyMarkup
-    }
-
-    await telegramApi('sendMessage', payload)
-}
-
 export async function notifyAdminNewAppointment(details) {
     const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID?.trim()
-    if (!adminChatId) return
+    const clinicChatId = details.clinicChatId
+        ? String(details.clinicChatId).trim()
+        : ''
+
+    const targets = [...new Set([adminChatId, clinicChatId].filter(Boolean))]
+    if (targets.length === 0) return
 
     const text = buildAppointmentMessage(details)
     const keyboard = buildAdminKeyboard(details.id, 'new')
 
-    await sendTelegramMessage(adminChatId, text, keyboard)
+    await Promise.all(
+        targets.map((chatId) => sendTelegramMessage(chatId, text, keyboard))
+    )
 }
 
 async function handleAppointmentCallback(callbackQuery) {
@@ -148,17 +139,6 @@ async function handleAppointmentCallback(callbackQuery) {
     if (!match) {
         await telegramApi('answerCallbackQuery', {
             callback_query_id: callbackQuery.id,
-        })
-        return
-    }
-
-    const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID?.trim()
-    const senderChatId = String(callbackQuery.message?.chat?.id || '')
-    if (adminChatId && senderChatId !== adminChatId) {
-        await telegramApi('answerCallbackQuery', {
-            callback_query_id: callbackQuery.id,
-            text: 'Ruxsat etilmagan',
-            show_alert: true,
         })
         return
     }
@@ -174,6 +154,43 @@ async function handleAppointmentCallback(callbackQuery) {
 
     const [, nextStatus, rawId] = match
     const appointmentId = Number(rawId)
+    const senderChatId = String(callbackQuery.message?.chat?.id || '')
+    const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID?.trim()
+
+    const existingResult = await pool.query(
+        `SELECT a.id, c.telegram_chat_id AS clinic_telegram_chat_id
+     FROM appointments a
+     INNER JOIN doctors d ON d.id = a.doctor_id
+     INNER JOIN clinics c ON c.id = d.clinic_id
+     WHERE a.id = $1`,
+        [appointmentId]
+    )
+
+    if (existingResult.rows.length === 0) {
+        await telegramApi('answerCallbackQuery', {
+            callback_query_id: callbackQuery.id,
+            text: 'Bron bazadan topilmadi',
+            show_alert: true,
+        })
+        return
+    }
+
+    const clinicChatId = String(
+        existingResult.rows[0].clinic_telegram_chat_id || ''
+    ).trim()
+
+    const isAuthorized =
+        (adminChatId && senderChatId === adminChatId) ||
+        (clinicChatId && senderChatId === clinicChatId)
+
+    if (!isAuthorized) {
+        await telegramApi('answerCallbackQuery', {
+            callback_query_id: callbackQuery.id,
+            text: 'Ruxsat etilmagan',
+            show_alert: true,
+        })
+        return
+    }
 
     const { rows } = await pool.query(
         `UPDATE appointments a
@@ -194,15 +211,6 @@ async function handleAppointmentCallback(callbackQuery) {
        c.name AS clinic_name`,
         [nextStatus, appointmentId]
     )
-
-    if (rows.length === 0) {
-        await telegramApi('answerCallbackQuery', {
-            callback_query_id: callbackQuery.id,
-            text: 'Bron bazadan topilmadi',
-            show_alert: true,
-        })
-        return
-    }
 
     const updated = rows[0]
     const formattedNotes = [
@@ -252,6 +260,14 @@ export async function handleTelegramWebhook(req, res) {
             const chatId = message.chat.id
             const text = (message.text || '').trim()
             const firstName = escapeHtml(message.from?.first_name || 'Foydalanuvchi')
+
+            if (text.startsWith('/id')) {
+                await sendTelegramMessage(
+                    chatId,
+                    `🆔 Ushbu chat ID raqami:\n<code>${escapeHtml(chatId)}</code>`
+                )
+                return res.sendStatus(200)
+            }
 
             if (text.startsWith('/start')) {
                 await sendTelegramMessage(
