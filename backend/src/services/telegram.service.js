@@ -116,6 +116,22 @@ function buildAdminKeyboard(appointmentId, stage = 'new') {
     return { inline_keyboard: [] }
 }
 
+export async function sendTelegramMessage(chatId, text, replyMarkup = null) {
+    if (!chatId) return
+
+    const payload = {
+        chat_id: chatId,
+        text,
+        parse_mode: 'HTML',
+    }
+
+    if (replyMarkup) {
+        payload.reply_markup = replyMarkup
+    }
+
+    await telegramApi('sendMessage', payload)
+}
+
 export async function notifyAdminNewAppointment(details) {
     const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID?.trim()
     const clinicChatId = details.clinicChatId
@@ -131,6 +147,32 @@ export async function notifyAdminNewAppointment(details) {
     await Promise.all(
         targets.map((chatId) => sendTelegramMessage(chatId, text, keyboard))
     )
+}
+
+export async function notifyPatientAppointment(details) {
+    const patientChatId = details.patientTelegramId
+        ? String(details.patientTelegramId).trim()
+        : ''
+    if (!patientChatId) return
+
+    const queueText =
+        Number(details.queueAhead) > 0
+            ? `Sizdan oldin ${details.queueAhead} kishi bor`
+            : 'Siz birinchi navbatdasiz'
+
+    const lines = [
+        '🎟 <b>MedBron — Elektron qabul taloni</b>',
+        '',
+        `🏥 <b>Klinika:</b> ${escapeHtml(details.clinicName)}`,
+        `👨‍⚕️ <b>Shifokor:</b> ${escapeHtml(details.doctorName)}`,
+        `📅 <b>Sana va vaqt:</b> ${escapeHtml(`${details.date} ${details.time}`)}`,
+        `👥 <b>Navbat:</b> ${escapeHtml(queueText)}`,
+        `🔑 <b>QR-kod:</b> <code>${escapeHtml(details.qrToken)}</code>`,
+        '',
+        'Klinika qabulxonasida shu kodni ko‘rsating.',
+    ]
+
+    await sendTelegramMessage(patientChatId, lines.join('\n'))
 }
 
 async function handleAppointmentCallback(callbackQuery) {
@@ -202,6 +244,7 @@ async function handleAppointmentCallback(callbackQuery) {
        a.id,
        a.patient_name,
        a.patient_phone,
+       a.patient_telegram_id,
        TO_CHAR(a.appointment_date, 'YYYY-MM-DD') AS appointment_date,
        TO_CHAR(a.appointment_time, 'HH24:MI') AS appointment_time,
        a.status,
@@ -241,6 +284,14 @@ async function handleAppointmentCallback(callbackQuery) {
         parse_mode: 'HTML',
         reply_markup: buildAdminKeyboard(updated.id, updated.status),
     })
+
+    if (updated.patient_telegram_id) {
+        const statusLabel = STATUS_LABELS[updated.status] || updated.status
+        await sendTelegramMessage(
+            String(updated.patient_telegram_id).trim(),
+            `📌 <b>Bron holati yangilandi:</b> ${statusLabel}\n\n🏥 <b>Klinika:</b> ${escapeHtml(updated.clinic_name)}\n👨‍⚕️ <b>Shifokor:</b> ${escapeHtml(updated.doctor_name)}\n📅 <b>Vaqt:</b> ${escapeHtml(`${updated.appointment_date} ${updated.appointment_time}`)}`
+        )
+    }
 
     await telegramApi('answerCallbackQuery', {
         callback_query_id: callbackQuery.id,
@@ -326,4 +377,4 @@ export async function setupTelegramWebhook() {
     if (data?.ok) {
         console.log(`Telegram webhook ulandi: ${webhookUrl}`)
     }
-} 
+}
