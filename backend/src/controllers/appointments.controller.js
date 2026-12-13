@@ -42,6 +42,7 @@ export async function createAppointment(req, res, next) {
       appointment_time,
       notes,
       user_id,
+      patient_telegram_id,
     } = req.body || {}
 
     if (
@@ -120,35 +121,42 @@ export async function createAppointment(req, res, next) {
 
     const qrCodeToken = generateQrToken()
 
+    const cleanPatientTelegramId = patient_telegram_id
+      ? String(patient_telegram_id).trim()
+      : null
+
     const insertResult = await pool.query(
       `INSERT INTO appointments (
-        patient_name,
-        patient_phone,
-        user_id,
-        doctor_id,
-        appointment_date,
-        appointment_time,
-        status,
-        qr_code_token,
-        notes
-      )
-      VALUES ($1, $2, $3, $4, $5, $6, 'confirmed', $7, $8)
-      RETURNING
-        id,
-        patient_name,
-        patient_phone,
-        user_id,
-        doctor_id,
-        TO_CHAR(appointment_date, 'YYYY-MM-DD') AS appointment_date,
-        TO_CHAR(appointment_time, 'HH24:MI') AS appointment_time,
-        status,
-        qr_code_token,
-        notes,
-        created_at`,
+     patient_name,
+     patient_phone,
+     user_id,
+     patient_telegram_id,
+     doctor_id,
+     appointment_date,
+     appointment_time,
+     status,
+     qr_code_token,
+     notes
+   )
+   VALUES ($1, $2, $3, $4, $5, $6, $7, 'confirmed', $8, $9)
+   RETURNING
+     id,
+     patient_name,
+     patient_phone,
+     user_id,
+     patient_telegram_id,
+     doctor_id,
+     TO_CHAR(appointment_date, 'YYYY-MM-DD') AS appointment_date,
+     TO_CHAR(appointment_time, 'HH24:MI') AS appointment_time,
+     status,
+     qr_code_token,
+     notes,
+     created_at`,
       [
         String(patient_name).trim(),
         String(patient_phone).trim(),
         user_id ? Number(user_id) : null,
+        cleanPatientTelegramId,
         parsedDoctorId,
         cleanDate,
         cleanTime,
@@ -156,7 +164,6 @@ export async function createAppointment(req, res, next) {
         notes ? String(notes).trim() : null,
       ]
     )
-
     const createdAppointment = insertResult.rows[0]
 
     const queueResult = await pool.query(
@@ -178,6 +185,9 @@ export async function createAppointment(req, res, next) {
       doctorName: doctor.doctor_name,
       date: createdAppointment.appointment_date,
       time: createdAppointment.appointment_time,
+      patientTelegramId: createdAppointment.patient_telegram_id,
+      qrToken: createdAppointment.qr_code_token,
+      queueAhead: queueResult.rows[0]?.queue_ahead ?? 0,
       notes: [
         createdAppointment.notes,
         createdAppointment.qr_code_token
@@ -190,6 +200,17 @@ export async function createAppointment(req, res, next) {
       console.error('Telegram xabarnoma xatosi:', err.message)
     })
 
+    notifyPatientAppointment({
+      patientTelegramId: createdAppointment.patient_telegram_id,
+      clinicName: doctor.clinic_name,
+      doctorName: doctor.doctor_name,
+      date: createdAppointment.appointment_date,
+      time: createdAppointment.appointment_time,
+      qrToken: createdAppointment.qr_code_token,
+      queueAhead: queueResult.rows[0]?.queue_ahead ?? 0,
+    }).catch((err) => {
+      console.error('Bemorga Telegram xabarnoma xatosi:', err.message)
+    })
     return res.status(201).json({
       status: 'ok',
       data: {
