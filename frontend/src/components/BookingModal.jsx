@@ -27,6 +27,11 @@ import {
 import CustomDatePicker from './CustomDatePicker'
 import QrCodeSvg from './QrCodeSvg'
 
+function getTelegramUser() {
+  if (typeof window === 'undefined') return null
+  return window.Telegram?.WebApp?.initDataUnsafe?.user || null
+}
+
 export default function BookingModal({
   isOpen,
   clinic,
@@ -432,11 +437,10 @@ export default function BookingModal({
                           key={spec}
                           type="button"
                           onClick={() => handleSpecialtyChange(spec)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                            active
-                              ? 'bg-[#1A62F5] text-white border-[#1A62F5] shadow-sm'
-                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-blue-300'
-                          }`}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${active
+                            ? 'bg-[#1A62F5] text-white border-[#1A62F5] shadow-sm'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-blue-300'
+                            }`}
                         >
                           {spec}
                         </button>
@@ -453,11 +457,10 @@ export default function BookingModal({
                           key={doc.id}
                           type="button"
                           onClick={() => setSelectedDoctorId(doc.id)}
-                          className={`text-left p-3 rounded-2xl border transition-all cursor-pointer ${
-                            active
-                              ? 'border-[#1A62F5] bg-blue-50/70 ring-2 ring-[#1A62F5]/20'
-                              : 'border-slate-200 hover:border-blue-300 bg-white'
-                          }`}
+                          className={`text-left p-3 rounded-2xl border transition-all cursor-pointer ${active
+                            ? 'border-[#1A62F5] bg-blue-50/70 ring-2 ring-[#1A62F5]/20'
+                            : 'border-slate-200 hover:border-blue-300 bg-white'
+                            }`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex items-center gap-2">
@@ -507,9 +510,8 @@ export default function BookingModal({
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#1A62F5] hover:text-[#1554D6] cursor-pointer"
                     >
                       <RefreshCw
-                        className={`w-3.5 h-3.5 ${
-                          slotsLoading ? 'animate-spin' : ''
-                        }`}
+                        className={`w-3.5 h-3.5 ${slotsLoading ? 'animate-spin' : ''
+                          }`}
                       />
                       Yangilash
                     </button>
@@ -567,13 +569,12 @@ export default function BookingModal({
                               type="button"
                               disabled={isBusy}
                               onClick={() => setSelectedSlot(slot.time)}
-                              className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-all inline-flex items-center gap-1.5 ${
-                                isBusy
-                                  ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                                  : isSelected
+                              className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-all inline-flex items-center gap-1.5 ${isBusy
+                                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                                : isSelected
                                   ? 'bg-[#1A62F5] text-white border-[#1A62F5] shadow-sm cursor-pointer'
                                   : 'bg-white text-slate-700 border-slate-200 hover:border-[#1A62F5] cursor-pointer'
-                              }`}
+                                }`}
                             >
                               <span className={isBusy ? 'line-through' : ''}>
                                 {slot.time}
@@ -686,10 +687,10 @@ export default function BookingModal({
                       {isSubmitting
                         ? 'Tasdiqlanmoqda...'
                         : `Tasdiqlash (${formatPrice(
-                            initialLabTest
-                              ? initialLabTest.price
-                              : selectedDoctor?.price || clinic.price
-                          )} so'm)`}
+                          initialLabTest
+                            ? initialLabTest.price
+                            : selectedDoctor?.price || clinic.price
+                        )} so'm)`}
                     </span>
                   </button>
                 </div>
