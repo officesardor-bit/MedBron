@@ -169,6 +169,7 @@ export async function createAppointment(req, res, next) {
     )
 
     notifyAdminNewAppointment({
+      id: createdAppointment.id,
       patientName: createdAppointment.patient_name,
       phone: createdAppointment.patient_phone,
       clinicName: doctor.clinic_name,
