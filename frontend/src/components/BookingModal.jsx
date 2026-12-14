@@ -187,7 +187,7 @@ export default function BookingModal({
         appointment_date: date,
         appointment_time: selectedSlot,
         notes: notes.trim() || undefined,
-      })
+      })``
 
       const adapted = adaptAppointment(response.data)
       const ticket = {
