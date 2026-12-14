@@ -265,7 +265,12 @@ export default function AdminPanel({ onBackToSite, onDoctorsChanged }) {
     setUpdatingApptId(appointmentId)
     try {
       await updateAdminAppointmentStatus(appointmentId, newStatus)
-      await loadAppointments()
+      setAppointments((prev) =>
+        prev.map((item) =>
+          item.id === appointmentId ? { ...item, status: newStatus } : item
+        )
+      )
+      loadAppointments()
       if (verifiedAppt && verifiedAppt.id === appointmentId) {
         setVerifiedAppt((prev) =>
           prev ? { ...prev, status: newStatus } : null
@@ -552,11 +557,10 @@ export default function AdminPanel({ onBackToSite, onDoctorsChanged }) {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                  active
-                    ? 'bg-[#1A62F5] text-white shadow-md shadow-blue-600/20'
-                    : 'bg-white text-slate-700 border border-slate-200 hover:border-blue-300'
-                }`}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all cursor-pointer ${active
+                  ? 'bg-[#1A62F5] text-white shadow-md shadow-blue-600/20'
+                  : 'bg-white text-slate-700 border border-slate-200 hover:border-blue-300'
+                  }`}
               >
                 <Icon className="w-4 h-4" />
                 <span>{tab.label}</span>
@@ -696,9 +700,8 @@ export default function AdminPanel({ onBackToSite, onDoctorsChanged }) {
                   className="flex-1 py-2.5 px-3 rounded-xl bg-[#1A62F5] hover:bg-[#1554D6] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw
-                    className={`w-3.5 h-3.5 ${
-                      apptsLoading ? 'animate-spin' : ''
-                    }`}
+                    className={`w-3.5 h-3.5 ${apptsLoading ? 'animate-spin' : ''
+                      }`}
                   />
                   Yangilash
                 </button>
@@ -706,25 +709,25 @@ export default function AdminPanel({ onBackToSite, onDoctorsChanged }) {
                   filterDate ||
                   filterClinicId ||
                   filterStatus) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFilterSearch('')
-                      setFilterDate('')
-                      setFilterClinicId('')
-                      setFilterStatus('')
-                      loadAppointments({
-                        search: '',
-                        date: '',
-                        clinic_id: '',
-                        status: '',
-                      })
-                    }}
-                    className="py-2.5 px-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
-                  >
-                    Tozalash
-                  </button>
-                )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilterSearch('')
+                        setFilterDate('')
+                        setFilterClinicId('')
+                        setFilterStatus('')
+                        loadAppointments({
+                          search: '',
+                          date: '',
+                          clinic_id: '',
+                          status: '',
+                        })
+                      }}
+                      className="py-2.5 px-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+                    >
+                      Tozalash
+                    </button>
+                  )}
               </div>
             </form>
 
@@ -749,7 +752,7 @@ export default function AdminPanel({ onBackToSite, onDoctorsChanged }) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
-                    {apptsLoading ? (
+                    {apptsLoading && appointments.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="py-10 text-center">
                           <Loader2 className="w-6 h-6 animate-spin text-[#1A62F5] mx-auto mb-2" />
@@ -930,10 +933,9 @@ export default function AdminPanel({ onBackToSite, onDoctorsChanged }) {
                       {verifiedAppt.qr_code_token}
                     </span>
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-semibold border ${
-                        STATUS_BADGES[verifiedAppt.status] ||
+                      className={`px-3 py-1 rounded-full text-xs font-semibold border ${STATUS_BADGES[verifiedAppt.status] ||
                         STATUS_BADGES.pending
-                      }`}
+                        }`}
                     >
                       {STATUS_LABELS[verifiedAppt.status] || verifiedAppt.status}
                     </span>
@@ -1187,11 +1189,10 @@ export default function AdminPanel({ onBackToSite, onDoctorsChanged }) {
 
               {createDocMsg.text && (
                 <div
-                  className={`p-3 rounded-xl text-xs font-semibold border ${
-                    createDocMsg.type === 'error'
-                      ? 'bg-rose-50 border-rose-200 text-rose-700'
-                      : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                  }`}
+                  className={`p-3 rounded-xl text-xs font-semibold border ${createDocMsg.type === 'error'
+                    ? 'bg-rose-50 border-rose-200 text-rose-700'
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                    }`}
                 >
                   {createDocMsg.text}
                 </div>
@@ -1234,9 +1235,8 @@ export default function AdminPanel({ onBackToSite, onDoctorsChanged }) {
                   className="inline-flex items-center gap-1 text-xs font-semibold text-[#1A62F5] cursor-pointer"
                 >
                   <RefreshCw
-                    className={`w-3.5 h-3.5 ${
-                      doctorsLoading ? 'animate-spin' : ''
-                    }`}
+                    className={`w-3.5 h-3.5 ${doctorsLoading ? 'animate-spin' : ''
+                      }`}
                   />
                   Yangilash
                 </button>
@@ -1290,11 +1290,10 @@ export default function AdminPanel({ onBackToSite, onDoctorsChanged }) {
                           </td>
                           <td className="py-3 px-4">
                             <span
-                              className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                                doc.is_active
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : 'bg-slate-100 text-slate-500 border-slate-200'
-                              }`}
+                              className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${doc.is_active
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-slate-100 text-slate-500 border-slate-200'
+                                }`}
                             >
                               {doc.is_active ? 'Faol' : 'Nofaol'}
                             </span>
@@ -1304,11 +1303,10 @@ export default function AdminPanel({ onBackToSite, onDoctorsChanged }) {
                               type="button"
                               disabled={togglingDocId === doc.id}
                               onClick={() => handleToggleDoctor(doc.id)}
-                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
-                                doc.is_active
-                                  ? 'border-rose-200 bg-white hover:bg-rose-50 text-rose-600'
-                                  : 'border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
-                              }`}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${doc.is_active
+                                ? 'border-rose-200 bg-white hover:bg-rose-50 text-rose-600'
+                                : 'border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                                }`}
                             >
                               <Power className="w-3.5 h-3.5" />
                               {doc.is_active ? 'O‘chirish' : 'Faollashtirish'}
