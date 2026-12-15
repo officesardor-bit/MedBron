@@ -42,8 +42,30 @@ import {
   formatPrice,
 } from '../utils/formatters'
 import CustomDatePicker from './CustomDatePicker'
+import CustomSelect from './CustomSelect'
 import MedBronLogo from './MedBronLogo'
 import QrCodeSvg from './QrCodeSvg'
+
+const WORK_TIME_OPTIONS = Array.from({ length: 29 }, (_, idx) => {
+  const totalMinutes = 8 * 60 + idx * 30
+  const hh = String(Math.floor(totalMinutes / 60)).padStart(2, '0')
+  const mm = String(totalMinutes % 60).padStart(2, '0')
+  const label = `${hh}:${mm}`
+  return { value: label, label }
+})
+
+const SLOT_DURATION_OPTIONS = [
+  { value: '15', label: '15 daqiqa' },
+  { value: '20', label: '20 daqiqa' },
+  { value: '30', label: '30 daqiqa' },
+  { value: '45', label: '45 daqiqa' },
+  { value: '60', label: '60 daqiqa' },
+]
+
+const SPECIALTY_OPTIONS = SPECIALTIES.map((s) => ({
+  value: s.id,
+  label: s.name,
+}))
 
 const STATUS_LABELS = {
   pending: 'Kutilmoqda',
@@ -1044,22 +1066,18 @@ export default function AdminPanel({ onBackToSite, onDoctorsChanged }) {
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
                     Klinika *
                   </label>
-                  <div className="relative">
-                    <Building2 className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <select
-                      value={docForm.clinic_id}
-                      onChange={(e) =>
-                        setDocForm((p) => ({ ...p, clinic_id: e.target.value }))
-                      }
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#1A62F5]"
-                    >
-                      {clinics.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} ({c.city})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <CustomSelect
+                    value={docForm.clinic_id}
+                    onChange={(val) =>
+                      setDocForm((p) => ({ ...p, clinic_id: val }))
+                    }
+                    options={clinics.map((c) => ({
+                      value: String(c.id),
+                      label: `${c.name} (${c.city})`,
+                    }))}
+                    placeholder="Klinikani tanlang"
+                    icon={Building2}
+                  />
                 </div>
 
                 <div>
@@ -1081,19 +1099,15 @@ export default function AdminPanel({ onBackToSite, onDoctorsChanged }) {
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
                     Mutaxassislik *
                   </label>
-                  <select
+                  <CustomSelect
                     value={docForm.specialty}
-                    onChange={(e) =>
-                      setDocForm((p) => ({ ...p, specialty: e.target.value }))
+                    onChange={(val) =>
+                      setDocForm((p) => ({ ...p, specialty: val }))
                     }
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#1A62F5]"
-                  >
-                    {SPECIALTIES.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
+                    options={SPECIALTY_OPTIONS}
+                    placeholder="Mutaxassislikni tanlang"
+                    icon={Stethoscope}
+                  />
                 </div>
 
                 <div>
@@ -1134,16 +1148,14 @@ export default function AdminPanel({ onBackToSite, onDoctorsChanged }) {
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
                     Ish boshlanishi
                   </label>
-                  <input
-                    type="time"
+                  <CustomSelect
                     value={docForm.work_start_time}
-                    onChange={(e) =>
-                      setDocForm((p) => ({
-                        ...p,
-                        work_start_time: e.target.value,
-                      }))
+                    onChange={(val) =>
+                      setDocForm((p) => ({ ...p, work_start_time: val }))
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#1A62F5]"
+                    options={WORK_TIME_OPTIONS}
+                    placeholder="09:00"
+                    icon={Clock}
                   />
                 </div>
 
@@ -1151,16 +1163,14 @@ export default function AdminPanel({ onBackToSite, onDoctorsChanged }) {
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
                     Ish tugashi
                   </label>
-                  <input
-                    type="time"
+                  <CustomSelect
                     value={docForm.work_end_time}
-                    onChange={(e) =>
-                      setDocForm((p) => ({
-                        ...p,
-                        work_end_time: e.target.value,
-                      }))
+                    onChange={(val) =>
+                      setDocForm((p) => ({ ...p, work_end_time: val }))
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#1A62F5]"
+                    options={WORK_TIME_OPTIONS}
+                    placeholder="17:00"
+                    icon={Clock}
                   />
                 </div>
 
@@ -1168,22 +1178,18 @@ export default function AdminPanel({ onBackToSite, onDoctorsChanged }) {
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
                     Slot davomiyligi (daq)
                   </label>
-                  <select
+                  <CustomSelect
                     value={docForm.slot_duration_minutes}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       setDocForm((p) => ({
                         ...p,
-                        slot_duration_minutes: e.target.value,
+                        slot_duration_minutes: val,
                       }))
                     }
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#1A62F5]"
-                  >
-                    <option value="15">15 daqiqa</option>
-                    <option value="20">20 daqiqa</option>
-                    <option value="30">30 daqiqa</option>
-                    <option value="45">45 daqiqa</option>
-                    <option value="60">60 daqiqa</option>
-                  </select>
+                    options={SLOT_DURATION_OPTIONS}
+                    placeholder="30 daqiqa"
+                    icon={Clock}
+                  />
                 </div>
               </div>
 
